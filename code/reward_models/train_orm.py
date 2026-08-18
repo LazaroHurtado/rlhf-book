@@ -38,10 +38,7 @@ from reward_models.base import (
 from reward_models.config import Config, load_config
 
 
-ROLLOUT_SYSTEM_PROMPT = (
-    "Solve the math problem step by step. End with exactly one line in the form "
-    "#### <number>. Do not write anything after that line."
-)
+PROMPT_TEMPLATE = "Question: {question}\nAnswer:"
 
 
 # =============================================================================
@@ -50,18 +47,9 @@ ROLLOUT_SYSTEM_PROMPT = (
 
 
 def tokenize_prompt(question: str, tokenizer: AutoTokenizer) -> list[int]:
-    """Tokenize the chat context used to generate the stored rollouts."""
-    encoded = tokenizer.apply_chat_template(
-        [
-            {"role": "system", "content": ROLLOUT_SYSTEM_PROMPT},
-            {"role": "user", "content": question.strip()},
-        ],
-        tokenize=True,
-        add_generation_prompt=True,
-        enable_thinking=True,
-        return_dict=True,
-    )
-    return encoded["input_ids"]
+    """Tokenize a raw question prefix for the Base model."""
+    prompt = PROMPT_TEMPLATE.format(question=question.strip())
+    return tokenizer(prompt, add_special_tokens=False)["input_ids"]
 
 
 def pack_example(
